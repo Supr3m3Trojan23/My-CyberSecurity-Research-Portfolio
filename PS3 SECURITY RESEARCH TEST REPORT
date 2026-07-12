@@ -1,0 +1,58 @@
+## Vulnerability Report: PlayStation 3 Hypervisor & Root of Trust Compromise## 
+
+Executive Summary
+
+The PlayStation 3 (PS3) architecture suffers from a critical cryptographic vulnerability in its bootloader chain. 
+This flaw allows attackers to bypass the hardware root of trust and execute unsigned code.
+By leveraging an asymmetric key recovery flaw alongside a memory-corruption vector, an operator can overwrite the system's flash memory.
+This process implants a persistent custom kernel, specifically Custom Firmware (CFW) 4.92 Evilnat, across all hardware-compatible models.
+------------------------------
+## Vulnerability Analysis & Attack Surface
+
+* Cryptographic Vector: The core vulnerability is a broken implementation of the Elliptic Curve Digital Signature Algorithm (ECDSA). Sony used a static instead of a random value for the nonce (k). This mathematical error allowed security researchers to derive the private root signing keys.
+* Exploit Vector: Because the private keys are known, modified system binaries can be signed and forced onto the system as "trusted" files.
+* Target Partitions: The attack surfaces the internal flash storage (NOR or NAND memory). It overwrites the hypervisor layers (LV0 and LV1) and the operating system kernel (LV2).
+* Scope: This hardware-level flaw affects all original 'Phat' models (CECHA through CECHQ) and early 'Slim' models (CECH-20xx up to CECH-25xx with a compatible minimum downgrade version).
+
+------------------------------
+## Exploitation Prerequisites
+
+* Hardware: A compatible PS3 console with a functional network connection.
+* Storage Media: A USB flash drive formatted to FAT32 with a Master Boot Record (MBR) partition map.
+* Implant Payload: The PS3UPDAT.PUP binary file containing the 4.92 Evilnat CFW payload.
+* Execution Engine: A web-browser-based exploitation tool (such as the PS3 Toolset) to deliver the memory corruption payload.
+
+------------------------------
+## Steps to Reproduce (PoC Execution)
+
+## Phase 1: Environment Provisioning
+
+   1. Format the USB flash drive to a FAT32 filesystem with an MBR partition layout.
+   2. Construct the update path directory structure on the USB root: /PS3/UPDATE/.
+   3. Stage the Evilnat 4.92 CFW payload inside this folder, renaming the binary file to PS3UPDAT.PUP.
+
+## Phase 2: Memory Weaponisation
+
+   1. Initialise the target PS3 console and launch the integrated net-browser.
+   2. Clear the browser cache, cookies, and authentication data to ensure predictable RAM allocation.
+   3. Point the browser to the exploitation toolset framework URL to inject the payload engine into volatile memory.
+
+## Phase 3: Flash Memory Overwrite
+
+   1. Execute the system inspection tool within the browser framework to identify the target storage type (NOR or NAND).
+   2. Trigger the browser exploit payload. This script runs an inline memory patch that bypasses RAM restrictions and rewrites the core bootloader sectors on the flash chip.
+   3. Verify that the toolset successfully reports a written memory patch, confirming the system's software signature checks are disabled.
+
+## Phase 4: Implant Installation
+
+   1. Insert the prepared USB flash drive into the rightmost USB interface of the console to minimise bus latency.
+   2. Navigate the system UI to System Update and select Update via Storage Media.
+   3. The system will accept the spoofed signature on the modified 4.92 firmware. The console reboots, flushes the official hypervisor, and writes the persistent Evilnat CFW kernel to flash.
+
+------------------------------
+## Post-Exploitation Impact
+A successful breach grants full ring-0 kernel privileges to the operator. The hypervisor integrity checks are entirely deactivated.
+This allows unauthorized homebrew applications, kernel-level API modifications, system temperature overrides, and raw hardware access.
+The security baseline of the system is effectively reduced to zero.
+I can scale this to match your desired technical depth.
+
